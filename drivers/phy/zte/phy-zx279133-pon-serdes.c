@@ -301,10 +301,11 @@ static int zx279133_pon_serdes_power_on(struct phy *phy)
 					 val, val & ZX279133_PON_SERDES_CDR_LOCK,
 					 ZX279133_PON_SERDES_POLL_US,
 					 ZX279133_PON_SERDES_LOCK_TIMEOUT_US);
-		if (ret) {
-			dev_err(priv->dev, "CDR did not lock with RX signal present\n");
-			goto err_assert_reset;
-		}
+		if (ret)
+			dev_warn(priv->dev,
+				 "CDR did not lock with RX signal present (status %#x/%#x)\n",
+				 readl(priv->serdes + ZX279133_PON_SERDES_PLL_STATUS),
+				 val);
 	}
 
 	dev_info(priv->dev, "%s SerDes ready, status %#x/%#x\n",
@@ -315,8 +316,6 @@ static int zx279133_pon_serdes_power_on(struct phy *phy)
 	ret = 0;
 	goto out_unlock;
 
-err_assert_reset:
-	reset_control_bulk_assert(ARRAY_SIZE(priv->resets), priv->resets);
 err_disable_clk:
 	zx279133_pon_serdes_restore_pll(priv);
 	clk_disable_unprepare(priv->pclk);
